@@ -14,6 +14,31 @@ The script compares three ways of parsing host countries. See the `regex` sectio
 
 For the separate **home-country** count, filter `ae_homeMemberState` and keep rows with a blank `ac_authorisationEndDate`. The 10 December file contains 12 such rows for Czechia, 7 for Slovakia, 6 for Bulgaria and zero for Poland and Romania. Zero domestic rows does not rule out cross-border provision.
 
+### Why Poland can show 197, 196 or 195
+
+In the **10 December** file, use the `regex` section and read the column labels before quoting a number.
+
+| Host country | Without a dated end | End cell blank | Distinct keys after the blank filter |
+| --- | ---: | ---: | ---: |
+| Czechia | 192 | 191 | 190 |
+| Slovakia | 186 | 185 | 185 |
+| Poland | 197 | 196 | 195 |
+| Romania | 191 | 190 | 189 |
+| Bulgaria | 184 | 183 | 182 |
+
+The first column retains Payhound Limited because its end field contains a name instead of a date. The second excludes that ambiguous record. For the last column, deduplicate **after** filtering. EUWAX AG appears twice with the same LEI in the Polish subset. The script's printed `distinct LEI` field uses a different population, so it cannot substitute for this last step.
+
+To reproduce the last column, insert these lines inside the script's country loop immediately after it assigns `blank_end`. Read the output for `regex`.
+
+```python
+        keys = {r["ae_lei"].strip() or r["ae_lei_name"].strip() for r in blank_end}
+        print(c, "distinct inbound keys with blank end cell:", len(keys))
+```
+
+Splitting only on the vertical bar misses the letter I used between country codes in the Validvent Technology GmbH row. This affects Czechia and Romania in this table. Czechia coincidentally has 190 rows under that simpler split and 190 distinct keys under the corrected method. The populations differ.
+
+These are historical register counts. A listed destination does not establish actual customer activity. The keys use identifiers as supplied, without independent validation of every LEI.
+
 ## Files and verification
 
 - [ESMA register extract](CC-RES-2026-02_esma_CASPS_2026-12-10.csv) and [counting script](CC-RES-2026-02_count_casps.py)
